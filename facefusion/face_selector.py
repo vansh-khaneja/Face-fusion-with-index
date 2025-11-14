@@ -68,7 +68,7 @@ def sort_and_filter_faces(faces : List[Face]) -> List[Face]:
 
 def sort_faces_by_order(faces : List[Face], order : FaceSelectorOrder) -> List[Face]:
 	if order == 'index':
-		return faces  # Maintain original detection order (by index 0, 1, 2, ...)
+		return sorted(faces, key = get_bounding_box_left)  # Sort left-to-right for index order (0 = leftmost, 1 = next right, etc.)
 	if order == 'left-right':
 		return sorted(faces, key = get_bounding_box_left)
 	if order == 'right-left':
