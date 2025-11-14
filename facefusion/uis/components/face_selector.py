@@ -22,6 +22,8 @@ FACE_SELECTOR_ORDER_DROPDOWN : Optional[gradio.Dropdown] = None
 FACE_SELECTOR_GENDER_DROPDOWN : Optional[gradio.Dropdown] = None
 FACE_SELECTOR_RACE_DROPDOWN : Optional[gradio.Dropdown] = None
 FACE_SELECTOR_AGE_RANGE_SLIDER : Optional[RangeSlider] = None
+TARGET_FACE_POSITION_GALLERY : Optional[gradio.Gallery] = None
+TARGET_FACE_POSITION_NUMBER : Optional[gradio.Number] = None
 REFERENCE_FACE_POSITION_GALLERY : Optional[gradio.Gallery] = None
 REFERENCE_FACE_DISTANCE_SLIDER : Optional[gradio.Slider] = None
 
@@ -32,9 +34,20 @@ def render() -> None:
 	global FACE_SELECTOR_GENDER_DROPDOWN
 	global FACE_SELECTOR_RACE_DROPDOWN
 	global FACE_SELECTOR_AGE_RANGE_SLIDER
+	global TARGET_FACE_POSITION_GALLERY
+	global TARGET_FACE_POSITION_NUMBER
 	global REFERENCE_FACE_POSITION_GALLERY
 	global REFERENCE_FACE_DISTANCE_SLIDER
 
+	target_face_gallery_options : ComponentOptions =\
+	{
+		'label': translator.get('uis.target_face_gallery'),
+		'object_fit': 'cover',
+		'columns': 7,
+		'allow_preview': False,
+		'elem_classes': 'box-face-selector',
+		'visible': 'one' in state_manager.get_item('face_selector_mode')
+	}
 	reference_face_gallery_options : ComponentOptions =\
 	{
 		'label': translator.get('uis.reference_face_gallery'),
@@ -46,14 +59,25 @@ def render() -> None:
 	}
 	if is_image(state_manager.get_item('target_path')):
 		target_vision_frame = read_static_image(state_manager.get_item('target_path'))
+		target_face_gallery_options['value'] = extract_gallery_frames(target_vision_frame)
 		reference_face_gallery_options['value'] = extract_gallery_frames(target_vision_frame)
 	if is_video(state_manager.get_item('target_path')):
 		target_vision_frame = read_video_frame(state_manager.get_item('target_path'), state_manager.get_item('reference_frame_number'))
+		target_face_gallery_options['value'] = extract_gallery_frames(target_vision_frame)
 		reference_face_gallery_options['value'] = extract_gallery_frames(target_vision_frame)
 	FACE_SELECTOR_MODE_DROPDOWN = gradio.Dropdown(
 		label = translator.get('uis.face_selector_mode_dropdown'),
 		choices = facefusion.choices.face_selector_modes,
 		value = state_manager.get_item('face_selector_mode')
+	)
+	TARGET_FACE_POSITION_GALLERY = gradio.Gallery(**target_face_gallery_options)
+	TARGET_FACE_POSITION_NUMBER = gradio.Number(
+		label = translator.get('uis.target_face_position_number'),
+		value = state_manager.get_item('target_face_position') or 0,
+		minimum = 0,
+		maximum = 100,
+		step = 1,
+		visible = 'one' in state_manager.get_item('face_selector_mode')
 	)
 	REFERENCE_FACE_POSITION_GALLERY = gradio.Gallery(**reference_face_gallery_options)
 	with gradio.Group():
@@ -96,20 +120,24 @@ def render() -> None:
 	register_ui_component('face_selector_gender_dropdown', FACE_SELECTOR_GENDER_DROPDOWN)
 	register_ui_component('face_selector_race_dropdown', FACE_SELECTOR_RACE_DROPDOWN)
 	register_ui_component('face_selector_age_range_slider', FACE_SELECTOR_AGE_RANGE_SLIDER)
+	register_ui_component('target_face_position_gallery', TARGET_FACE_POSITION_GALLERY)
+	register_ui_component('target_face_position_number', TARGET_FACE_POSITION_NUMBER)
 	register_ui_component('reference_face_position_gallery', REFERENCE_FACE_POSITION_GALLERY)
 	register_ui_component('reference_face_distance_slider', REFERENCE_FACE_DISTANCE_SLIDER)
 
 
 def listen() -> None:
-	FACE_SELECTOR_MODE_DROPDOWN.change(update_face_selector_mode, inputs = FACE_SELECTOR_MODE_DROPDOWN, outputs = [ REFERENCE_FACE_POSITION_GALLERY, REFERENCE_FACE_DISTANCE_SLIDER ])
-	FACE_SELECTOR_ORDER_DROPDOWN.change(update_face_selector_order, inputs = FACE_SELECTOR_ORDER_DROPDOWN, outputs = REFERENCE_FACE_POSITION_GALLERY)
-	FACE_SELECTOR_GENDER_DROPDOWN.change(update_face_selector_gender, inputs = FACE_SELECTOR_GENDER_DROPDOWN, outputs = REFERENCE_FACE_POSITION_GALLERY)
-	FACE_SELECTOR_RACE_DROPDOWN.change(update_face_selector_race, inputs = FACE_SELECTOR_RACE_DROPDOWN, outputs = REFERENCE_FACE_POSITION_GALLERY)
-	FACE_SELECTOR_AGE_RANGE_SLIDER.release(update_face_selector_age_range, inputs = FACE_SELECTOR_AGE_RANGE_SLIDER, outputs = REFERENCE_FACE_POSITION_GALLERY)
+	FACE_SELECTOR_MODE_DROPDOWN.change(update_face_selector_mode, inputs = FACE_SELECTOR_MODE_DROPDOWN, outputs = [ TARGET_FACE_POSITION_GALLERY, TARGET_FACE_POSITION_NUMBER, REFERENCE_FACE_POSITION_GALLERY, REFERENCE_FACE_DISTANCE_SLIDER ])
+	TARGET_FACE_POSITION_NUMBER.change(update_target_face_position_number, inputs = TARGET_FACE_POSITION_NUMBER)
+	FACE_SELECTOR_ORDER_DROPDOWN.change(update_face_selector_order, inputs = FACE_SELECTOR_ORDER_DROPDOWN, outputs = [ TARGET_FACE_POSITION_GALLERY, REFERENCE_FACE_POSITION_GALLERY ])
+	FACE_SELECTOR_GENDER_DROPDOWN.change(update_face_selector_gender, inputs = FACE_SELECTOR_GENDER_DROPDOWN, outputs = [ TARGET_FACE_POSITION_GALLERY, REFERENCE_FACE_POSITION_GALLERY ])
+	FACE_SELECTOR_RACE_DROPDOWN.change(update_face_selector_race, inputs = FACE_SELECTOR_RACE_DROPDOWN, outputs = [ TARGET_FACE_POSITION_GALLERY, REFERENCE_FACE_POSITION_GALLERY ])
+	FACE_SELECTOR_AGE_RANGE_SLIDER.release(update_face_selector_age_range, inputs = FACE_SELECTOR_AGE_RANGE_SLIDER, outputs = [ TARGET_FACE_POSITION_GALLERY, REFERENCE_FACE_POSITION_GALLERY ])
 	REFERENCE_FACE_DISTANCE_SLIDER.release(update_reference_face_distance, inputs = REFERENCE_FACE_DISTANCE_SLIDER)
 
 	preview_frame_slider = get_ui_component('preview_frame_slider')
 	if preview_frame_slider:
+		TARGET_FACE_POSITION_GALLERY.select(update_target_face_position)
 		REFERENCE_FACE_POSITION_GALLERY.select(update_reference_frame_number, inputs = preview_frame_slider)
 		REFERENCE_FACE_POSITION_GALLERY.select(update_reference_face_position)
 
@@ -121,6 +149,8 @@ def listen() -> None:
 		for method in [ 'change', 'clear' ]:
 			getattr(ui_component, method)(clear_reference_frame_number)
 			getattr(ui_component, method)(clear_reference_face_position)
+			getattr(ui_component, method)(clear_target_face_position)
+			getattr(ui_component, method)(update_target_position_gallery, outputs = TARGET_FACE_POSITION_GALLERY)
 			getattr(ui_component, method)(update_reference_position_gallery, outputs = REFERENCE_FACE_POSITION_GALLERY)
 
 	for ui_component in get_ui_components(
@@ -129,48 +159,64 @@ def listen() -> None:
 		'face_detector_size_dropdown',
 		'face_detector_angles_checkbox_group'
 	]):
+		ui_component.change(clear_and_update_target_position_gallery, outputs = TARGET_FACE_POSITION_GALLERY)
 		ui_component.change(clear_and_update_reference_position_gallery, outputs = REFERENCE_FACE_POSITION_GALLERY)
 
 	face_detector_score_slider = get_ui_component('face_detector_score_slider')
 	if face_detector_score_slider:
+		face_detector_score_slider.release(update_target_position_gallery, outputs = TARGET_FACE_POSITION_GALLERY)
 		face_detector_score_slider.release(update_reference_position_gallery, outputs = REFERENCE_FACE_POSITION_GALLERY)
 
 	preview_frame_slider = get_ui_component('preview_frame_slider')
 	if preview_frame_slider:
 		for method in [ 'change', 'release' ]:
+			getattr(preview_frame_slider, method)(update_target_position_gallery, inputs = preview_frame_slider, outputs = TARGET_FACE_POSITION_GALLERY, show_progress = 'hidden')
 			getattr(preview_frame_slider, method)(update_reference_position_gallery, inputs = preview_frame_slider, outputs = REFERENCE_FACE_POSITION_GALLERY, show_progress = 'hidden')
 
 
-def update_face_selector_mode(face_selector_mode : FaceSelectorMode) -> Tuple[gradio.Gallery, gradio.Slider]:
+def update_face_selector_mode(face_selector_mode : FaceSelectorMode) -> Tuple[gradio.Gallery, gradio.Number, gradio.Gallery, gradio.Slider]:
 	state_manager.set_item('face_selector_mode', face_selector_mode)
 	if face_selector_mode == 'many':
-		return gradio.Gallery(visible = False), gradio.Slider(visible = False)
+		return gradio.Gallery(visible = False), gradio.Number(visible = False), gradio.Gallery(visible = False), gradio.Slider(visible = False)
 	if face_selector_mode == 'one':
-		return gradio.Gallery(visible = False), gradio.Slider(visible = False)
+		return gradio.Gallery(visible = True), gradio.Number(visible = True), gradio.Gallery(visible = False), gradio.Slider(visible = False)
 	if face_selector_mode == 'reference':
-		return gradio.Gallery(visible = True), gradio.Slider(visible = True)
+		return gradio.Gallery(visible = False), gradio.Number(visible = False), gradio.Gallery(visible = True), gradio.Slider(visible = True)
 
 
-def update_face_selector_order(face_analyser_order : FaceSelectorOrder) -> gradio.Gallery:
+def update_face_selector_order(face_analyser_order : FaceSelectorOrder) -> Tuple[gradio.Gallery, gradio.Gallery]:
 	state_manager.set_item('face_selector_order', convert_str_none(face_analyser_order))
-	return update_reference_position_gallery()
+	return update_target_position_gallery(), update_reference_position_gallery()
 
 
-def update_face_selector_gender(face_selector_gender : Gender) -> gradio.Gallery:
+def update_face_selector_gender(face_selector_gender : Gender) -> Tuple[gradio.Gallery, gradio.Gallery]:
 	state_manager.set_item('face_selector_gender', convert_str_none(face_selector_gender))
-	return update_reference_position_gallery()
+	return update_target_position_gallery(), update_reference_position_gallery()
 
 
-def update_face_selector_race(face_selector_race : Race) -> gradio.Gallery:
+def update_face_selector_race(face_selector_race : Race) -> Tuple[gradio.Gallery, gradio.Gallery]:
 	state_manager.set_item('face_selector_race', convert_str_none(face_selector_race))
-	return update_reference_position_gallery()
+	return update_target_position_gallery(), update_reference_position_gallery()
 
 
-def update_face_selector_age_range(face_selector_age_range : Tuple[float, float]) -> gradio.Gallery:
+def update_face_selector_age_range(face_selector_age_range : Tuple[float, float]) -> Tuple[gradio.Gallery, gradio.Gallery]:
 	face_selector_age_start, face_selector_age_end = face_selector_age_range
 	state_manager.set_item('face_selector_age_start', int(face_selector_age_start))
 	state_manager.set_item('face_selector_age_end', int(face_selector_age_end))
-	return update_reference_position_gallery()
+	return update_target_position_gallery(), update_reference_position_gallery()
+
+
+def update_target_face_position(event : gradio.SelectData) -> None:
+	state_manager.set_item('target_face_position', event.index)
+
+
+def update_target_face_position_number(target_face_position : float) -> None:
+	if target_face_position is not None:
+		state_manager.set_item('target_face_position', int(target_face_position))
+
+
+def clear_target_face_position() -> None:
+	state_manager.set_item('target_face_position', 0)
 
 
 def update_reference_face_position(event : gradio.SelectData) -> None:
@@ -191,6 +237,24 @@ def update_reference_frame_number(reference_frame_number : int = 0) -> None:
 
 def clear_reference_frame_number() -> None:
 	state_manager.set_item('reference_frame_number', 0)
+
+
+def clear_and_update_target_position_gallery() -> gradio.Gallery:
+	clear_static_faces()
+	return update_target_position_gallery()
+
+
+def update_target_position_gallery(frame_number : int = 0) -> gradio.Gallery:
+	gallery_vision_frames = []
+	if is_image(state_manager.get_item('target_path')):
+		target_vision_frame = read_static_image(state_manager.get_item('target_path'))
+		gallery_vision_frames = extract_gallery_frames(target_vision_frame)
+	if is_video(state_manager.get_item('target_path')):
+		target_vision_frame = read_video_frame(state_manager.get_item('target_path'), frame_number)
+		gallery_vision_frames = extract_gallery_frames(target_vision_frame)
+	if gallery_vision_frames:
+		return gradio.Gallery(value = gallery_vision_frames)
+	return gradio.Gallery(value = None)
 
 
 def clear_and_update_reference_position_gallery() -> gradio.Gallery:

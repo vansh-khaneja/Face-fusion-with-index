@@ -14,7 +14,7 @@ def select_faces(reference_vision_frame : VisionFrame, target_vision_frame : Vis
 		return sort_and_filter_faces(target_faces)
 
 	if state_manager.get_item('face_selector_mode') == 'one':
-		target_face = get_one_face(sort_and_filter_faces(target_faces))
+		target_face = get_one_face(sort_and_filter_faces(target_faces), state_manager.get_item('target_face_position'))
 		if target_face:
 			return [ target_face ]
 
@@ -67,6 +67,8 @@ def sort_and_filter_faces(faces : List[Face]) -> List[Face]:
 
 
 def sort_faces_by_order(faces : List[Face], order : FaceSelectorOrder) -> List[Face]:
+	if order == 'index':
+		return faces  # Maintain original detection order (by index 0, 1, 2, ...)
 	if order == 'left-right':
 		return sorted(faces, key = get_bounding_box_left)
 	if order == 'right-left':

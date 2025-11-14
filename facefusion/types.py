@@ -119,7 +119,7 @@ FaceDetectorModel = Literal['many', 'retinaface', 'scrfd', 'yolo_face', 'yunet']
 FaceLandmarkerModel = Literal['many', '2dfan4', 'peppa_wutz']
 FaceDetectorSet : TypeAlias = Dict[FaceDetectorModel, List[str]]
 FaceSelectorMode = Literal['many', 'one', 'reference']
-FaceSelectorOrder = Literal['left-right', 'right-left', 'top-bottom', 'bottom-top', 'small-large', 'large-small', 'best-worst', 'worst-best']
+FaceSelectorOrder = Literal['index', 'left-right', 'right-left', 'top-bottom', 'bottom-top', 'small-large', 'large-small', 'best-worst', 'worst-best']
 FaceOccluderModel = Literal['many', 'xseg_1', 'xseg_2', 'xseg_3']
 FaceParserModel = Literal['bisenet_resnet_18', 'bisenet_resnet_34']
 FaceMaskType = Literal['box', 'occlusion', 'area', 'region']
@@ -286,6 +286,7 @@ StateKey = Literal\
 	'face_selector_race',
 	'face_selector_age_start',
 	'face_selector_age_end',
+	'target_face_position',
 	'reference_face_position',
 	'reference_face_distance',
 	'reference_frame_number',
@@ -356,6 +357,7 @@ State = TypedDict('State',
 	'face_selector_gender' : Gender,
 	'face_selector_age_start' : int,
 	'face_selector_age_end' : int,
+	'target_face_position' : int,
 	'reference_face_position' : int,
 	'reference_face_distance' : float,
 	'reference_frame_number' : int,
